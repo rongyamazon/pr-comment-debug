@@ -1,0 +1,127 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'IAM User Stack for Developer with Read-Only Access'
+
+Parameters:
+  DeveloperUsername:
+    Type: String
+    Default: 'developer-user'
+    Description: 'Username for the developer IAM user'
+
+Resources:
+  # Developer IAM User
+  DeveloperIAMUser:
+    Type: 'AWS::IAM::User'
+    Properties:
+      UserName: !Ref DeveloperUsername
+      Path: '/'
+      ManagedPolicyArns:
+        - 'arn:aws:iam::aws:policy/ReadOnlyAccess'
+      Tags:
+        - Key: Purpose
+          Value: DeveloperAccess
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: AccessLevel
+          Value: ReadOnly
+
+  # Inline Policy for Developer User (similar to data-integration_team)
+  DeveloperInlinePolicy:
+    Type: 'AWS::IAM::UserPolicy'
+    Properties:
+      UserName: !Ref DeveloperIAMUser
+      PolicyName: 'DeveloperDataIntegrationPolicy'
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: 'AllowDataServicesAccess'
+            Effect: Allow
+            Action:
+              - 'kinesisanalytics:StartApplication'
+              - 'kinesisanalytics:StopApplication'
+              - 'kinesisanalytics:List*'
+              - 'kinesisanalytics:Describe*'
+              - 'kinesisanalytics:GetApplication'
+              - 'kinesisanalytics:GetApplicationState'
+              - 'kinesisanalytics:CreateApplicationPresignedUrl'
+              - 'logs:DescribeLogGroups'
+              - 'logs:DescribeLogStreams'
+              - 'logs:GetLogEvents'
+              - 'logs:FilterLogEvents'
+              - 'ec2:DescribeVpcs'
+              - 'ec2:DescribeSubnets'
+              - 'ec2:DescribeSecurityGroups'
+              - 'cloudwatch:GetDashboard'
+              - 'cloudwatch:ListDashboards'
+              - 'cloudwatch:PutDashboard'
+              - 'cloudwatch:GetMetricData'
+              - 'cloudwatch:GetMetricStatistics'
+              - 'cloudwatch:ListMetrics'
+              - 'tag:*'
+              - 'events:ListRules'
+              - 'sso:ListInstances'
+              - 'secretsmanager:ListSecrets'
+            Resource: '*'
+          - Sid: 'AllowS3Access'
+            Effect: Allow
+            Action:
+              - 's3:List*'
+              - 's3:Get*'
+              - 's3:DeleteObject'
+              - 's3:PutObject'
+              - 's3:GetBucketLocation'
+              - 's3:ListAllMyBuckets'
+            Resource: '*'
+          - Sid: 'AllowRDSAccess'
+            Effect: Allow
+            Action:
+              - 'rds:ModifyIntegration'
+              - 'rds:DescribeIntegrations'
+              - 'rds:ListTagsForResource'
+              - 'rds:DescribeGlobalClusters'
+              - 'rds:DescribeDBInstances'
+              - 'rds:DescribeDBClusters'
+              - 'rds:DescribeSourceRegions'
+            Resource: '*'
+          - Sid: 'AllowRedshiftAccess'
+            Effect: Allow
+            Action:
+              - 'redshift-serverless:ListNamespaces'
+              - 'redshift-serverless:DescribeNamespace'
+              - 'redshift-serverless:GetNamespace'
+              - 'redshift-serverless:ListSnapshots'
+              - 'redshift-serverless:DescribeSnapshot'
+              - 'redshift-serverless:GetSnapshot'
+              - 'redshift-serverless:ListWorkgroups'
+              - 'redshift-serverless:DescribeWorkgroup'
+              - 'redshift-serverless:GetWorkgroup'
+              - 'redshift-serverless:ListManagedWorkgroups'
+              - 'redshift-serverless:DescribeManagedWorkgroup'
+              - 'redshift-serverless:GetManagedWorkgroup'
+              - 'redshift-serverless:ListEndpointAccess'
+              - 'redshift-serverless:DescribeEndpointAccess'
+              - 'redshift-serverless:GetEndpointAccess'
+              - 'redshift-serverless:ListRecoveryPoints'
+              - 'redshift-serverless:DescribeOneTimeCredit'
+              - 'redshift-serverless:ListTracks'
+              - 'redshift:Describe*'
+              - 'redshift:List*'
+              - 'redshift-data:*'
+              - 'sqlworkbench:*'
+            Resource: '*'
+
+Outputs:
+  Username:
+    Description: 'IAM Username for Developer'
+    Value: !Ref DeveloperIAMUser
+    Export:
+      Name: !Sub '${AWS::StackName}-DeveloperUsername'
+  
+  UserArn:
+    Description: 'ARN of the Developer IAM User'
+    Value: !GetAtt DeveloperIAMUser.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-DeveloperUserArn'
+  
+  Message:
+    Description: 'Deployment info'
+    Value: 'Developer IAM user created with ReadOnlyAccess. Access keys can be created manually if needed.'
